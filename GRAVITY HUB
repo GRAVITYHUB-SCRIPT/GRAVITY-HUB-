@@ -1,0 +1,1004 @@
+--!strict
+--[[
+    FINAL INTEGRATION:
+    1. Modern Aesthetic Key System (Gateway Authentication)
+    2. YOUR Exact Player Utility/Gravity Hub Script (Runs on success)
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+-- Check for exploit functions (for Copy Key button)
+local SetClipboard = setclipboard or function(text) end
+
+print("Script Loaded. Waiting for Player...")
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui", 30)
+
+if not PlayerGui then
+    warn("Could not find PlayerGui! Script aborted.")
+    return
+end
+
+--- ⚙️ CONFIGURATION ---------------------------------------------------
+local CORRECT_KEY = "K4tW7pM!q8fR3sY0vN2@j5bH" -- <--- CHANGE THIS TO YOUR KEY
+local KEY_URL = "https://discord.gg/2F3DvS3v" -- <--- CHANGE THIS TO YOUR LINK
+------------------------------------------------------------------------
+
+--- 🎨 KEY SYSTEM THEME ------------------------------------------------
+local Theme = {
+    Background = Color3.fromRGB(25, 25, 35),
+    Container = Color3.fromRGB(35, 35, 45),
+    Accent = Color3.fromRGB(88, 101, 242), -- Blurple
+    Hover = Color3.fromRGB(118, 131, 255),
+    Text = Color3.fromRGB(240, 240, 240),
+    SubText = Color3.fromRGB(180, 180, 190),
+    Success = Color3.fromRGB(50, 200, 100),
+    Error = Color3.fromRGB(200, 60, 60),
+    Border = Color3.fromRGB(60, 60, 80)
+}
+
+-- Forward declaration
+local LoadUserScript
+
+-- Helper Functions for Aesthetics
+local function AddStroke(parent, color, thickness)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = color or Theme.Border
+    stroke.Thickness = thickness or 1
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = parent
+    return stroke
+end
+
+local function AddShadow(parent)
+    local shadow = Instance.new("ImageLabel")
+    shadow.Name = "Shadow"
+    shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+    shadow.BackgroundTransparency = 1
+    shadow.Position = UDim2.new(0.5, 0, 0.5, 0)
+    shadow.Size = UDim2.new(1, 40, 1, 40)
+    shadow.ZIndex = 0
+    shadow.Image = "rbxassetid://6014261993"
+    shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+    shadow.ImageTransparency = 0.4
+    shadow.ScaleType = Enum.ScaleType.Slice
+    shadow.SliceCenter = Rect.new(49, 49, 450, 450)
+    shadow.Parent = parent
+end
+
+local function AddHover(button: GuiObject)
+    local originalColor = button.BackgroundColor3
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = Theme.Hover}):Play()
+    end)
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = originalColor}):Play()
+    end)
+end
+
+------------------------------------------------------------------------
+-- 🔑 PART 1: THE KEY SYSTEM GUI (AESTHETIC)
+------------------------------------------------------------------------
+
+local function LoadKeySystem()
+    print("Loading Key System...")
+    
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "KeySystemGui"
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.Parent = PlayerGui
+    
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Size = UDim2.new(0, 350, 0, 220)
+    MainFrame.Position = UDim2.new(0.5, -175, 0.5, -110)
+    MainFrame.BackgroundColor3 = Theme.Background
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Parent = ScreenGui
+    Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+    AddStroke(MainFrame, Theme.Accent, 2)
+    AddShadow(MainFrame)
+
+    local TitleBar = Instance.new("TextLabel")
+    TitleBar.Name = "TitleBar"
+    TitleBar.Size = UDim2.new(1, 0, 0, 40)
+    TitleBar.BackgroundColor3 = Theme.Container
+    TitleBar.Text = "🌍GRAVITY🪐HUB🌎KEY🪐SYSTEMS"
+    TitleBar.TextColor3 = Theme.Text
+    TitleBar.Font = Enum.Font.GothamBold
+    TitleBar.TextSize = 16
+    TitleBar.TextXAlignment = Enum.TextXAlignment.Left
+    TitleBar.Parent = MainFrame
+    Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 12)
+    
+    local TitleFiller = Instance.new("Frame")
+    TitleFiller.BorderSizePixel = 0
+    TitleFiller.BackgroundColor3 = Theme.Container
+    TitleFiller.Size = UDim2.new(1, 0, 0, 15)
+    TitleFiller.Position = UDim2.new(0, 0, 1, -15)
+    TitleFiller.ZIndex = 0
+    TitleFiller.Parent = TitleBar
+
+    local Container = Instance.new("Frame")
+    Container.Name = "Content"
+    Container.Size = UDim2.new(1, -30, 1, -60)
+    Container.Position = UDim2.new(0, 15, 0, 50)
+    Container.BackgroundTransparency = 1
+    Container.Parent = MainFrame
+
+    local InfoText = Instance.new("TextLabel")
+    InfoText.Size = UDim2.new(1, 0, 0, 30)
+    InfoText.BackgroundTransparency = 1
+    InfoText.Text = "Enter your access key below to continue."
+    InfoText.TextColor3 = Theme.SubText
+    InfoText.Font = Enum.Font.Gotham
+    InfoText.TextSize = 14
+    InfoText.Parent = Container
+    
+    local InputFrame = Instance.new("Frame")
+    InputFrame.Size = UDim2.new(1, 0, 0, 45)
+    InputFrame.Position = UDim2.new(0,0,0, 35)
+    InputFrame.BackgroundColor3 = Theme.Container
+    InputFrame.Parent = Container
+    Instance.new("UICorner", InputFrame).CornerRadius = UDim.new(0, 8)
+    AddStroke(InputFrame, Theme.Border)
+    
+    local Input = Instance.new("TextBox")
+    Input.Size = UDim2.new(1, -20, 1, 0)
+    Input.Position = UDim2.new(0, 10, 0, 0)
+    Input.BackgroundTransparency = 1
+    Input.PlaceholderText = "Paste Key Here..."
+    Input.PlaceholderColor3 = Theme.SubText
+    Input.Text = ""
+    Input.TextColor3 = Theme.Text
+    Input.Font = Enum.Font.GothamSemibold
+    Input.TextSize = 16
+    Input.Parent = InputFrame
+
+    local BtnContainer = Instance.new("Frame")
+    BtnContainer.Size = UDim2.new(1, 0, 0, 45)
+    BtnContainer.Position = UDim2.new(0,0,1,-45)
+    BtnContainer.BackgroundTransparency = 1
+    BtnContainer.Parent = Container
+
+    local GetKeyBtn = Instance.new("TextButton")
+    GetKeyBtn.Size = UDim2.new(0.48, 0, 1, 0)
+    GetKeyBtn.BackgroundColor3 = Theme.Container
+    GetKeyBtn.Text = "🔗 Get Key"
+    GetKeyBtn.TextColor3 = Theme.Accent
+    GetKeyBtn.Font = Enum.Font.GothamBold
+    GetKeyBtn.TextSize = 10
+    GetKeyBtn.Parent = BtnContainer
+    Instance.new("UICorner", GetKeyBtn).CornerRadius = UDim.new(0, 8)
+    AddStroke(GetKeyBtn, Theme.Accent)
+    AddHover(GetKeyBtn)
+
+    local SubmitBtn = Instance.new("TextButton")
+    SubmitBtn.Size = UDim2.new(0.48, 0, 1, 0)
+    SubmitBtn.Position = UDim2.new(0.52, 0, 0, 0)
+    SubmitBtn.BackgroundColor3 = Theme.Accent
+    SubmitBtn.Text = "🔓 Submit"
+    SubmitBtn.TextColor3 = Theme.Text
+    SubmitBtn.Font = Enum.Font.GothamBold
+    SubmitBtn.TextSize = 10
+    SubmitBtn.Parent = BtnContainer
+    Instance.new("UICorner", SubmitBtn).CornerRadius = UDim.new(0, 8)
+    AddHover(SubmitBtn)
+
+    -- Dragging
+    local dragging, dragInput, dragStart, startPos
+    TitleBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = MainFrame.Position
+            input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
+        end
+    end)
+    TitleBar.InputChanged:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            TweenService:Create(MainFrame, TweenInfo.new(0.1), {Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)}):Play()
+        end
+    end)
+    
+    -- Logic
+    GetKeyBtn.MouseButton1Click:Connect(function()
+        SetClipboard(KEY_URL)
+        GetKeyBtn.Text = "✅ Copied to Clipboard!"
+        task.wait(1.5)
+        GetKeyBtn.Text = "🔗 Get Key"
+    end)
+    
+    SubmitBtn.MouseButton1Click:Connect(function()
+        local text = Input.Text:gsub("%s+", "")
+        if text == CORRECT_KEY then
+            SubmitBtn.BackgroundColor3 = Theme.Success
+            SubmitBtn.Text = "🎉 Access Granted"
+            task.wait(0.5)
+            ScreenGui:Destroy()
+            
+            -- EXECUTE YOUR SCRIPT
+            LoadUserScript()
+        else
+            local oldColor = SubmitBtn.BackgroundColor3
+            SubmitBtn.BackgroundColor3 = Theme.Error
+            SubmitBtn.Text = "❌ Invalid Key"
+            task.wait(1)
+            SubmitBtn.BackgroundColor3 = oldColor
+            SubmitBtn.Text = "🔓 Submit"
+        end
+    end)
+end
+
+------------------------------------------------------------------------
+-- 🚀 PART 2: YOUR EXACT UTILITY SCRIPT
+------------------------------------------------------------------------
+
+function LoadUserScript()
+    print("Loading User Script (Gravity Hub)...")
+
+    ---------------------------------------------------------------------
+    -- START OF YOUR PASTED SCRIPT
+    ---------------------------------------------------------------------
+
+    -- Roblox Player Utility Script (StarterPlayerScripts, strict, DRAGGABLE & fully working)
+    -- MODIFIED: Implemented robust drag functionality for MainFrame (PC/Mobile),
+    --           Removed drag from Reopen button and centered it vertically on the right.
+
+    --- SERVICES ---
+    local Players = game:GetService("Players")
+    local UserInputService = game:GetService("UserInputService")
+    local RunService = game:GetService("RunService")
+    local TweenService = game:GetService("TweenService")
+    local Workspace = game:GetService("Workspace")
+
+    --- CONSTANTS ---
+    local JUMP_VELOCITY = 50
+    local ROBLOX_DEFAULT_WALKSPEED = 16 
+    local INITIAL_TARGET_SPEED = 30
+    local TWEEN_TIME = 0.15
+    local MAX_SPEED = 99999
+    local MIN_SPEED = 10
+    local GUI_NAME = "ModernNoclipGUI" 
+
+    -- GUI Aesthetics
+    local GUI_BACKGROUND_COLOR = Color3.fromRGB(35, 35, 45)
+    local GUI_BORDER_COLOR = Color3.fromRGB(60, 60, 75)
+    local BUTTON_INACTIVE_COLOR = Color3.fromRGB(50, 50, 60)
+    local BUTTON_ACTIVE_COLOR = Color3.fromRGB(60, 160, 100)
+    local BUTTON_HOVER_COLOR = Color3.fromRGB(70, 70, 85)
+    local TEXT_COLOR = Color3.fromRGB(220, 220, 220)
+    local TITLE_TEXT_COLOR = Color3.fromRGB(255, 255, 255)
+    local INFO_TEXT_COLOR = Color3.fromRGB(160, 160, 170)
+    local CORNER_RADIUS = UDim.new(0, 8)
+    local REOPEN_BUTTON_COLOR = Color3.fromRGB(30, 140, 90) 
+
+    -- TP Cube Aesthetics
+    local WAYPOINT_COLOR = Color3.fromRGB(255, 0, 0) 
+    local WAYPOINT_BRIGHTNESS = 1.5
+
+    -- Waypoint Button Colors
+    local BLACK_ACTIVE_COLOR = Color3.fromRGB(0, 0, 0)
+    local DARK_INACTIVE_COLOR = Color3.fromRGB(30, 30, 30)
+    local DARK_HOVER_COLOR = Color3.fromRGB(40, 40, 40) 
+
+    -- BUTTON & LAYOUT CONSTANTS 
+    local STANDARD_BUTTON_HEIGHT = 25 
+    local LIST_PADDING = UDim.new(0, 4) 
+    local TAB_BAR_HEIGHT = 30 
+    local MOVEMENT_TAB_HEIGHT = 220 
+    local WAYPOINT_TAB_HEIGHT = 195 
+    local REOPEN_BUTTON_SIZE = 45 -- Size in pixels
+
+    --- STATE VARIABLES ---
+    -- Using the global LocalPlayer from top of file
+    local WaypointPosition: Vector3? = nil
+    local WaypointPart: Part? = nil 
+    local loopSpeed = false 
+    local targetSpeed = INITIAL_TARGET_SPEED 
+    local frozen = false
+    local savedWalkSpeed = ROBLOX_DEFAULT_WALKSPEED 
+    local infJumpLoop = false 
+    local infJumpHold = false
+    local initialWalkspeedSet = false
+    local characterSetupConnection: RBXScriptConnection? = nil
+
+    --- GUI REFS ---
+    local InfJumpButton: TextButton
+    local FreezeButton: TextButton
+    local LoopSpeedBtn: TextButton
+    local MakeWaypointButton: TextButton
+    local GotoWaypointButton: TextButton
+    local ClearWaypointsButton: TextButton
+    local MainTabButton: TextButton
+    local TpTabButton: TextButton
+    local SpeedLabel: TextLabel
+    local MainFrame: Frame
+    local MovementFrame: Frame
+    local WaypointFrame: Frame
+    local ScreenGui: ScreenGui
+    local CloseButton: TextButton
+    local ReopenButton: TextButton 
+    local ReopenGui: ScreenGui
+    local playerGui: PlayerGui
+
+    --===== STARTUP CHECK & INITIALIZATION (Reload Protection) =====--
+    -- Use the global PlayerGui reference found at start of script
+    playerGui = PlayerGui 
+
+    -- Cleanup: If a previous instance of this script's GUI exists, destroy it.
+    local oldGui = playerGui:FindFirstChild(GUI_NAME)
+    if oldGui then
+        oldGui:Destroy()
+        
+        local oldWaypoint = Workspace:FindFirstChild("WaypointVisual")
+        if oldWaypoint then
+            oldWaypoint:Destroy()
+        end
+        if playerGui:FindFirstChild("ReopenUtilityButton") then
+            playerGui.ReopenUtilityButton:Destroy()
+        end
+        print(string.format("Cleared old GUI (%s) and Waypoint for new instance.", GUI_NAME))
+    end
+    --===== END OF STARTUP CHECK & INITIALIZATION =====--
+
+    --===== HELPER FUNCTIONS =====--
+    type CharacterComponents = {Character: Model, Humanoid: Humanoid, RootPart: BasePart}
+
+    local function GetCharacter(): CharacterComponents?
+        local char = LocalPlayer.Character
+        if not char then return nil end
+        local humanoid = char:FindFirstChildOfClass("Humanoid")
+        local rootPart = char:FindFirstChild("HumanoidRootPart")
+        if not humanoid or not rootPart or humanoid.Health <= 0 then
+            return nil
+        end
+        return {Character = char, Humanoid = humanoid, RootPart = rootPart}
+    end
+
+    local function tween(instance: Instance, properties: {[string]: any})
+        TweenService:Create(instance, TweenInfo.new(TWEEN_TIME), properties):Play()
+    end
+
+    local function LogStatus(text: string)
+        print("[PlayerUtilities] " .. text)
+    end
+
+    local function UpdateButtonColor(button: TextButton, isActive: boolean)
+        local color = isActive and BUTTON_ACTIVE_COLOR or BUTTON_INACTIVE_COLOR
+        tween(button, {BackgroundColor3 = color})
+    end
+
+    local function ClearWaypointPart()
+        if WaypointPart then
+            WaypointPart:Destroy()
+            WaypointPart = nil
+        end
+    end
+
+    local function UpdateWaypointButtons()
+        local isSet = WaypointPosition ~= nil
+        MakeWaypointButton.Text = isSet and "Waypoint SET!" or "Set Waypoint"
+        local targetColor = isSet and BUTTON_ACTIVE_COLOR or DARK_INACTIVE_COLOR 
+        tween(MakeWaypointButton, {BackgroundColor3 = targetColor})
+        
+        local tpButtonColor = isSet and BLACK_ACTIVE_COLOR or DARK_INACTIVE_COLOR
+        GotoWaypointButton.BackgroundColor3 = tpButtonColor
+        ClearWaypointsButton.BackgroundColor3 = tpButtonColor
+        
+        GotoWaypointButton.Active = isSet
+        ClearWaypointsButton.Active = isSet
+    end
+
+    local function StopAllAnimations(humanoid: Humanoid)
+        local animator = humanoid:FindFirstChildOfClass("Animator")
+        if animator then
+            for _, track in animator:GetPlayingAnimationTracks() do
+                track:Stop()
+            end
+        end
+    end
+
+
+    --===== CORE LOGIC FUNCTIONS =====--
+
+    local function UpdateSpeed(newSpeed: number)
+        targetSpeed = math.max(MIN_SPEED, math.min(MAX_SPEED, newSpeed))
+        SpeedLabel.Text = "Speed: "..tostring(math.floor(targetSpeed))
+        
+        local components = GetCharacter()
+        if components and not frozen then
+            if not loopSpeed then
+                savedWalkSpeed = targetSpeed 
+                components.Humanoid.WalkSpeed = targetSpeed
+            end
+        end
+    end
+
+    local function ToggleSpeedLoop(enabled: boolean)
+        loopSpeed = enabled
+        LoopSpeedBtn.Text = loopSpeed and "Loop Speed: ON" or "Loop Speed: OFF"
+        UpdateButtonColor(LoopSpeedBtn, loopSpeed)
+
+        local components = GetCharacter()
+        if components and not frozen then
+            if loopSpeed then
+                components.Humanoid.WalkSpeed = targetSpeed
+            else
+                components.Humanoid.WalkSpeed = ROBLOX_DEFAULT_WALKSPEED
+            end
+        end
+    end
+
+    local function SetInfiniteJump(enabled: boolean)
+        infJumpLoop = enabled
+        InfJumpButton.Text = infJumpLoop and "Infinite Jump: ON" or "Infinite Jump: OFF"
+        UpdateButtonColor(InfJumpButton, infJumpLoop)
+        
+        local components = GetCharacter()
+        if components and not frozen then
+            if not enabled then
+                components.Humanoid.AutoJump = true
+                components.Humanoid.JumpPower = 50
+            else
+                components.Humanoid.AutoJump = false
+            end
+        end
+    end
+
+    local function SetFrozen(enabled: boolean)
+        frozen = enabled
+        FreezeButton.Text = frozen and "Freeze Character: ON" or "Freeze Character: OFF"
+        UpdateButtonColor(FreezeButton, frozen)
+
+        local components = GetCharacter()
+        
+        if not components then return end
+        local humanoid = components.Humanoid
+        local rootPart = components.RootPart
+
+        if frozen then
+            savedWalkSpeed = humanoid.WalkSpeed
+            
+            StopAllAnimations(humanoid)
+            humanoid.WalkSpeed = 0
+            humanoid.JumpPower = 0
+            humanoid.PlatformStand = true 
+            rootPart.Anchored = true
+            LogStatus("Character is frozen.")
+        else
+            humanoid.PlatformStand = false
+            humanoid.WalkSpeed = loopSpeed and targetSpeed or ROBLOX_DEFAULT_WALKSPEED
+            humanoid.JumpPower = 50
+            rootPart.Anchored = false
+            LogStatus("Character unfrozen.")
+        end
+    end
+
+    local function SetWaypoint()
+        local components = GetCharacter()
+        if components then
+            ClearWaypointPart()
+            
+            WaypointPosition = components.RootPart.CFrame.p
+            
+            -- Create Waypoint Part
+            WaypointPart = Instance.new("Part")
+            WaypointPart.Name = "WaypointVisual"
+            WaypointPart.Size = Vector3.new(1, 1, 1)
+            WaypointPart.Shape = Enum.PartType.Block
+            WaypointPart.CFrame = CFrame.new(WaypointPosition)
+            WaypointPart.Anchored = true
+            WaypointPart.CanCollide = false
+            WaypointPart.Material = Enum.Material.Neon
+            WaypointPart.Color = WAYPOINT_COLOR
+            
+            local light = Instance.new("PointLight")
+            light.Color = WAYPOINT_COLOR
+            light.Range = 10
+            light.Brightness = WAYPOINT_BRIGHTNESS
+            light.Parent = WaypointPart
+            
+            WaypointPart.Parent = Workspace
+            
+            UpdateWaypointButtons()
+            LogStatus("Waypoint set at current position: " .. tostring(WaypointPosition))
+        end
+    end
+
+    local function TeleportToWaypoint()
+        local components = GetCharacter()
+        if WaypointPosition and components then
+            components.RootPart.CFrame = CFrame.new(WaypointPosition + Vector3.new(0, 0.1, 0)) 
+            LogStatus("Teleported to waypoint. Waypoint remains set.")
+        elseif not WaypointPosition then
+            LogStatus("Teleport failed: No waypoint has been set.")
+        end
+    end
+
+    local function ClearWaypoint()
+        WaypointPosition = nil
+        if WaypointPart then WaypointPart:Destroy() WaypointPart = nil end
+        UpdateWaypointButtons()
+        LogStatus("Waypoint cleared.")
+    end
+
+    -- Player/Character Setup (Runs every time a new character spawns)
+    local function SetupCharacter(character: Model)
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return end
+
+        if not initialWalkspeedSet then
+            humanoid.WalkSpeed = ROBLOX_DEFAULT_WALKSPEED
+            savedWalkSpeed = ROBLOX_DEFAULT_WALKSPEED
+            initialWalkspeedSet = true
+        end
+
+        local rootPart = character:FindFirstChild("HumanoidRootPart")
+        if not rootPart then return end
+        
+        -- Apply Frozen State
+        if frozen then
+            rootPart.Anchored = true
+            humanoid.WalkSpeed = 0
+            humanoid.JumpPower = 0
+            humanoid.PlatformStand = true 
+        else
+            humanoid.PlatformStand = false
+            humanoid.WalkSpeed = loopSpeed and targetSpeed or ROBLOX_DEFAULT_WALKSPEED
+            humanoid.JumpPower = 50
+        end
+        
+        -- Infinite Jump configuration
+        if infJumpLoop then
+            humanoid.AutoJump = false
+        else
+            humanoid.AutoJump = true
+        end
+    end
+
+    --===== INPUT & RUNSERVICE LOGIC =====--
+
+    local function HandleInput(input: InputObject, gameProcessedEvent: boolean)
+        if gameProcessedEvent then return end
+
+        -- Capture Spacebar state for Infinite Jump 
+        if input.KeyCode == Enum.KeyCode.Space and input.UserInputType == Enum.UserInputType.Keyboard then
+            infJumpHold = input.UserInputState == Enum.UserInputState.Begin or input.UserInputState == Enum.UserInputState.Change
+        end
+    end
+
+    -- CORE RUNSERVICE LOOP: Handles continuous effects
+    RunService.Stepped:Connect(function()
+        local components = GetCharacter()
+        if not components then return end
+        local humanoid = components.Humanoid
+        local rootPart = components.RootPart
+
+        -- Loop Walkspeed
+        if loopSpeed and not frozen then
+            humanoid.WalkSpeed = targetSpeed 
+        end
+        
+        -- Infinite Jump
+        if infJumpLoop and infJumpHold and not frozen then
+            humanoid:ChangeState(Enum.HumanoidStateType.Landed) 
+            rootPart.AssemblyLinearVelocity = Vector3.new(rootPart.AssemblyLinearVelocity.X, JUMP_VELOCITY, rootPart.AssemblyLinearVelocity.Z)
+        end
+    end)
+
+
+    --===== GUI INITIALIZATION AND SETUP (Runs ONLY ONCE) =====--
+
+    local function setupGUI()
+        UserInputService.InputBegan:Connect(HandleInput)
+        UserInputService.InputEnded:Connect(HandleInput)
+
+        ScreenGui = Instance.new("ScreenGui")
+        ScreenGui.Name = GUI_NAME
+        ScreenGui.ResetOnSpawn = false
+        ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        ScreenGui.Parent = playerGui
+
+        -- Main Frame (Draggable Window) 
+        MainFrame = Instance.new("Frame")
+        MainFrame.Name = "MainFrame"
+        MainFrame.Size = UDim2.new(0, 200, 0, MOVEMENT_TAB_HEIGHT) 
+        MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+        MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+        MainFrame.BackgroundColor3 = GUI_BACKGROUND_COLOR
+        MainFrame.BorderSizePixel = 0
+        MainFrame.Parent = ScreenGui
+        MainFrame.Active = true -- Enable drag input for the frame
+
+        Instance.new("UICorner", MainFrame).CornerRadius = CORNER_RADIUS
+        Instance.new("UIStroke", MainFrame).Color = GUI_BORDER_COLOR
+        Instance.new("UIPadding", MainFrame).PaddingTop = UDim.new(0, 5)
+
+        -- Reopen Button ScreenGui (Separate container for when the main GUI is closed)
+        ReopenGui = Instance.new("ScreenGui")
+        ReopenGui.Name = "ReopenUtilityButton"
+        ReopenGui.ResetOnSpawn = false
+        ReopenGui.Parent = playerGui
+        ReopenGui.Enabled = false 
+
+        ReopenButton = Instance.new("TextButton")
+        ReopenButton.Name = "ReopenBtn"
+        ReopenButton.Text = "reopen"
+        ReopenButton.Font = Enum.Font.GothamBold
+        ReopenButton.TextSize = 14
+        ReopenButton.TextColor3 = TITLE_TEXT_COLOR
+        ReopenButton.BackgroundColor3 = REOPEN_BUTTON_COLOR
+        ReopenButton.Size = UDim2.new(0, REOPEN_BUTTON_SIZE, 0, REOPEN_BUTTON_SIZE)
+        -- Position: Right side of screen, centered vertically (0.5 scale Y), 
+        -- anchored at the center right (1, 0.5)
+        ReopenButton.AnchorPoint = Vector2.new(1, 0.5) 
+        ReopenButton.Position = UDim2.new(1, -15, 0.5, 0) -- X: 1 scale (right edge) - 15px offset, Y: 0.5 scale (center) + 0 offset
+        ReopenButton.AutoButtonColor = false
+        ReopenButton.Parent = ReopenGui
+        ReopenButton.Active = true -- Keep Active set to true for input detection, but remove drag logic
+        Instance.new("UICorner", ReopenButton).CornerRadius = UDim.new(0, 10)
+        Instance.new("UIStroke", ReopenButton).Color = GUI_BORDER_COLOR
+        Instance.new("UIStroke", ReopenButton).Thickness = 2
+        
+        -- Title and Close Button
+        local Title = Instance.new("TextLabel")
+        Title.Name = "Title"
+        Title.Text = "🌍GRAVITY🪐HUB🌎" 
+        Title.Font = Enum.Font.GothamBold
+        Title.TextSize = 16
+        Title.TextColor3 = TITLE_TEXT_COLOR
+        Title.Size = UDim2.new(1, -55, 0, 30) 
+        Title.Position = UDim2.new(0, 10, 0, 5) 
+        Title.BackgroundTransparency = 1
+        Title.TextXAlignment = Enum.TextXAlignment.Center
+        Title.Parent = MainFrame
+
+        
+        CloseButton = Instance.new("TextButton")
+        CloseButton.Name = "CloseBtn"
+        CloseButton.Text = "X"
+        CloseButton.Font = Enum.Font.GothamBold
+        CloseButton.TextSize = 18
+        CloseButton.TextColor3 = Color3.fromRGB(255, 0, 0)
+        CloseButton.BackgroundColor3 = GUI_BACKGROUND_COLOR
+        CloseButton.Size = UDim2.new(0, 30, 0, 30)
+        CloseButton.Position = UDim2.new(1, -30, 0, 5) 
+        CloseButton.AutoButtonColor = false
+        CloseButton.Parent = MainFrame
+        Instance.new("UICorner", CloseButton).CornerRadius = UDim.new(0, 6)
+
+        -- Divider
+        local Divider = Instance.new("Frame")
+        Divider.Size = UDim2.new(1, 0, 0, 1)
+        Divider.Position = UDim2.new(0, 0, 0, 40)
+        Divider.BackgroundColor3 = GUI_BORDER_COLOR
+        Divider.BorderSizePixel = 0
+        Divider.Parent = MainFrame
+
+        -- Tab Bar, Tab Buttons, Tab Switching Logic
+        local TabBar = Instance.new("Frame")
+        TabBar.Size = UDim2.new(1, -20, 0, TAB_BAR_HEIGHT) 
+        TabBar.Position = UDim2.new(0, 10, 0, 45) 
+        TabBar.BackgroundTransparency = 1
+        TabBar.Parent = MainFrame
+        local TabListLayout = Instance.new("UIListLayout", TabBar)
+        TabListLayout.FillDirection = Enum.FillDirection.Horizontal
+        TabListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        TabListLayout.Padding = UDim.new(0, 5)
+
+        -- Helper for Utility Buttons
+        local function createUtilityButton(text: string, color: Color3?, textcolor: Color3?, parentFrame: GuiObject, height: number?): TextButton
+            local Button = Instance.new("TextButton")
+            Button.Text = text
+            Button.BackgroundColor3 = color or BUTTON_INACTIVE_COLOR
+            Button.Size = UDim2.new(1, 0, 0, height or STANDARD_BUTTON_HEIGHT) 
+            Button.Font = Enum.Font.GothamSemibold
+            Button.TextColor3 = textcolor or TEXT_COLOR
+            Button.TextSize = 14
+            Button.Parent = parentFrame
+            Button.AutoButtonColor = false
+            Instance.new("UICorner", Button).CornerRadius = CORNER_RADIUS
+            return Button
+        end
+
+        local function createTabButton(text: string, order: number, tabbar: GuiObject): TextButton
+            local Button = Instance.new("TextButton")
+            Button.Text = text
+            Button.LayoutOrder = order
+            Button.Font = Enum.Font.GothamSemibold
+            Button.TextSize = 14
+            Button.TextColor3 = TEXT_COLOR
+            Button.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+            Button.Size = UDim2.new(0.5, -3, 1, 0)
+            Button.AutoButtonColor = false
+            Button.Parent = tabbar
+            Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 6)
+            return Button
+        end
+
+        
+        MainTabButton = createTabButton("MOVEMENT", 1, TabBar) 
+        TpTabButton = createTabButton("WAYPOINT", 2, TabBar)
+
+        local TabDivider = Instance.new("Frame")
+        TabDivider.Size = UDim2.new(1, 0, 0, 1)
+        TabDivider.Position = UDim2.new(0, 0, 0, 45 + TAB_BAR_HEIGHT)
+        TabDivider.BackgroundColor3 = GUI_BORDER_COLOR
+        TabDivider.BorderSizePixel = 0
+        Divider.Parent = MainFrame
+
+        -- Content Frame
+        local CONTENT_OFFSET = 45 + TAB_BAR_HEIGHT + 6
+        local ContentFrame = Instance.new("Frame")
+        ContentFrame.Name = "Content"
+        ContentFrame.Size = UDim2.new(1, -20, 1, -CONTENT_OFFSET) 
+        ContentFrame.Position = UDim2.new(0, 10, 0, CONTENT_OFFSET) 
+        ContentFrame.BackgroundTransparency = 1
+        ContentFrame.Parent = MainFrame
+
+        -- MovementTab Content Frame
+        MovementFrame = Instance.new("Frame")
+        MovementFrame.Name = "MovementFrame"
+        MovementFrame.Size = UDim2.new(1, 0, 1, 0)
+        MovementFrame.BackgroundTransparency = 1
+        MovementFrame.Parent = ContentFrame
+        MovementFrame.Visible = true
+        local MovementListLayout = Instance.new("UIListLayout", MovementFrame)
+        MovementListLayout.Padding = LIST_PADDING 
+        MovementListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        MovementListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+        local SpeedContainer = Instance.new("Frame", MovementFrame)
+        SpeedContainer.Name = "SpeedContainer"
+        SpeedContainer.Size = UDim2.new(1, 0, 0, STANDARD_BUTTON_HEIGHT) 
+        SpeedContainer.BackgroundTransparency = 1
+        local SpeedListLayout = Instance.new("UIListLayout", SpeedContainer)
+        SpeedListLayout.FillDirection = Enum.FillDirection.Horizontal
+        SpeedListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        SpeedListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        SpeedListLayout.Padding = UDim.new(0, 3) 
+
+        local MinusButton = createUtilityButton("-", Color3.fromRGB(40, 40, 50), TEXT_COLOR, SpeedContainer, STANDARD_BUTTON_HEIGHT) 
+        MinusButton.TextSize = 18 
+        MinusButton.Size = UDim2.new(0, 25, 1, 0) 
+        SpeedLabel = Instance.new("TextLabel", SpeedContainer)
+        SpeedLabel.Text = "Speed: "..tostring(INITIAL_TARGET_SPEED) 
+        SpeedLabel.Font = Enum.Font.GothamBold
+        SpeedLabel.TextSize = 14
+        SpeedLabel.TextColor3 = TEXT_COLOR
+        SpeedLabel.BackgroundTransparency = 1
+        SpeedLabel.Size = UDim2.new(1, -50, 1, 0) 
+        SpeedLabel.TextXAlignment = Enum.TextXAlignment.Center
+        local PlusButton = createUtilityButton("+", Color3.fromRGB(40, 40, 50), TEXT_COLOR, SpeedContainer, STANDARD_BUTTON_HEIGHT) 
+        PlusButton.TextSize = 18 
+        PlusButton.Size = UDim2.new(0, 25, 1, 0) 
+
+        LoopSpeedBtn = createUtilityButton("Loop Speed: OFF", Color3.fromRGB(40, 40, 50), TEXT_COLOR, MovementFrame, STANDARD_BUTTON_HEIGHT)
+        
+        createUtilityButton("", GUI_BORDER_COLOR, nil, MovementFrame, 1).BackgroundTransparency = 0.4
+        
+        InfJumpButton = createUtilityButton("Infinite Jump: OFF", BUTTON_INACTIVE_COLOR, TEXT_COLOR, MovementFrame, STANDARD_BUTTON_HEIGHT)
+        
+        createUtilityButton("", GUI_BORDER_COLOR, nil, MovementFrame, 1).BackgroundTransparency = 0.4
+        
+        FreezeButton = createUtilityButton("Freeze Character: OFF", BUTTON_INACTIVE_COLOR, TEXT_COLOR, MovementFrame, STANDARD_BUTTON_HEIGHT)
+
+        -- Waypoint Tab
+        WaypointFrame = Instance.new("Frame")
+        WaypointFrame.Name = "WaypointFrame"
+        WaypointFrame.Size = UDim2.new(1, 0, 1, 0)
+        WaypointFrame.BackgroundTransparency = 1
+        WaypointFrame.Parent = ContentFrame
+        WaypointFrame.Visible = false
+        local WaypointListLayout = Instance.new("UIListLayout", WaypointFrame)
+        WaypointListLayout.Padding = LIST_PADDING 
+        WaypointListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        WaypointListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        local TitleWaypoint = Instance.new("TextLabel", WaypointFrame)
+        TitleWaypoint.Text = "TELEPORT/WAYPOINT"
+        TitleWaypoint.Font = Enum.Font.GothamBold
+        TitleWaypoint.TextSize = 12
+        TitleWaypoint.TextColor3 = INFO_TEXT_COLOR
+        TitleWaypoint.Size = UDim2.new(1, 0, 0, 15)
+        TitleWaypoint.BackgroundTransparency = 1
+        TitleWaypoint.TextXAlignment = Enum.TextXAlignment.Center
+        
+        MakeWaypointButton = createUtilityButton("Set Waypoint", DARK_INACTIVE_COLOR, TEXT_COLOR, WaypointFrame, STANDARD_BUTTON_HEIGHT)
+        GotoWaypointButton = createUtilityButton("Teleport to Waypoint", DARK_INACTIVE_COLOR, TEXT_COLOR, WaypointFrame, STANDARD_BUTTON_HEIGHT) 
+        ClearWaypointsButton = createUtilityButton("Clear Waypoint", DARK_INACTIVE_COLOR, TEXT_COLOR, WaypointFrame, STANDARD_BUTTON_HEIGHT) 
+        
+        GotoWaypointButton.Active = false
+        ClearWaypointsButton.Active = false
+
+        -- === DRAG LOGIC FOR MAIN FRAME (Works for both Mouse and Touch) ===
+        local dragHandle = MainFrame
+        local dragging = false
+        local dragStart = Vector2.zero
+        local startPos = UDim2.fromOffset(0,0)
+
+        dragHandle.InputBegan:Connect(function(input: InputObject)
+            -- Only start drag if it's the left mouse button or a touch input
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = input.Position
+                startPos = MainFrame.Position
+            end
+        end)
+        
+        UserInputService.InputChanged:Connect(function(input: InputObject)
+            -- Drag logic for MainFrame
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                local delta = input.Position - dragStart
+                -- Update position by adding the pixel delta to the initial pixel offset
+                -- Note: MainFrame uses AnchorPoint(0.5, 0.5) and starts at Position(0.5, 0) so the offset update is correct.
+                MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end)
+        
+        UserInputService.InputEnded:Connect(function(input: InputObject)
+            -- Stop dragging for MainFrame
+            if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and dragging then
+                dragging = false
+            end
+        end)
+        -- === END DRAG LOGIC MAIN FRAME ===
+        
+        -- Tabs
+        local function switchTab(frameToShow: Frame, buttonToSelect: TextButton, newHeight: number)
+            MovementFrame.Visible = false
+            WaypointFrame.Visible = false
+            MainTabButton.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+            TpTabButton.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+            frameToShow.Visible = true
+            buttonToSelect.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+        
+            tween(MainFrame, {Size = UDim2.new(0, 200, 0, newHeight)})
+        end
+
+        -- Set initial tab state
+        switchTab(MovementFrame, MainTabButton, MOVEMENT_TAB_HEIGHT) 
+        MainTabButton.MouseButton1Click:Connect(function()
+            switchTab(MovementFrame, MainTabButton, MOVEMENT_TAB_HEIGHT)
+        end)
+        TpTabButton.MouseButton1Click:Connect(function()
+            switchTab(WaypointFrame, TpTabButton, WAYPOINT_TAB_HEIGHT)
+        end)
+
+        -- Button Connections
+        MinusButton.MouseButton1Click:Connect(function()
+            UpdateSpeed(targetSpeed - 5)
+        end)
+        PlusButton.MouseButton1Click:Connect(function()
+            UpdateSpeed(targetSpeed + 5)
+        end)
+        LoopSpeedBtn.MouseButton1Click:Connect(function()
+            ToggleSpeedLoop(not loopSpeed)
+        end)
+        InfJumpButton.MouseButton1Click:Connect(function()
+            SetInfiniteJump(not infJumpLoop)
+        end)
+        FreezeButton.MouseButton1Click:Connect(function()
+            SetFrozen(not frozen)
+        end)
+        MakeWaypointButton.MouseButton1Click:Connect(SetWaypoint)
+        GotoWaypointButton.MouseButton1Click:Connect(function()
+            if WaypointPosition then
+                TeleportToWaypoint()
+            end
+        end)
+        ClearWaypointsButton.MouseButton1Click:Connect(ClearWaypoint)
+        
+        -- Close button logic
+        CloseButton.MouseButton1Click:Connect(function()
+            ScreenGui.Enabled = false
+            ReopenGui.Enabled = true
+        end)
+
+        -- Reopen button logic
+        ReopenButton.MouseButton1Click:Connect(function()
+            ScreenGui.Enabled = true
+            ReopenGui.Enabled = false
+        end)
+        
+        -- Hover effect for Reopen Button
+        ReopenButton.MouseEnter:Connect(function()
+            tween(ReopenButton, {BackgroundColor3 = REOPEN_BUTTON_COLOR + Color3.fromRGB(20, 20, 20)})
+        end)
+        ReopenButton.MouseLeave:Connect(function()
+            tween(ReopenButton, {BackgroundColor3 = REOPEN_BUTTON_COLOR})
+        end)
+
+        -- Initial UI State
+        UpdateSpeed(targetSpeed) 
+        UpdateWaypointButtons() 
+        
+        -- Hover Effects 
+        local function applyHover(button: TextButton)
+            button.MouseEnter:Connect(function()
+                local activeColor = BUTTON_HOVER_COLOR
+                
+                if button == MakeWaypointButton then
+                    activeColor = WaypointPosition and BUTTON_ACTIVE_COLOR + Color3.fromRGB(20, 20, 20) or DARK_HOVER_COLOR 
+                elseif button == FreezeButton and frozen then
+                    activeColor = BUTTON_ACTIVE_COLOR + Color3.fromRGB(20, 20, 20)
+                elseif button == InfJumpButton and infJumpLoop then
+                    activeColor = BUTTON_ACTIVE_COLOR + Color3.fromRGB(20, 20, 20)
+                elseif button == LoopSpeedBtn and loopSpeed then
+                    activeColor = BUTTON_ACTIVE_COLOR + Color3.fromRGB(20, 20, 20)
+                elseif button == GotoWaypointButton or button == ClearWaypointsButton then
+                    if WaypointPosition then
+                        activeColor = Color3.fromRGB(20, 20, 20) 
+                    else
+                        activeColor = DARK_HOVER_COLOR 
+                    end
+                elseif button == CloseButton then
+                    activeColor = Color3.fromRGB(255, 150, 150)
+                end
+
+                tween(button, {BackgroundColor3 = activeColor})
+            end)
+            
+        
+            button.MouseLeave:Connect(function()
+                local inactiveColor = Color3.fromRGB(40, 40, 50) 
+
+                if button == FreezeButton then
+                    inactiveColor = frozen and BUTTON_ACTIVE_COLOR or BUTTON_INACTIVE_COLOR
+                elseif button == InfJumpButton then
+                    inactiveColor = infJumpLoop and BUTTON_ACTIVE_COLOR or BUTTON_INACTIVE_COLOR
+                elseif button == LoopSpeedBtn then
+                    inactiveColor = loopSpeed and BUTTON_ACTIVE_COLOR or Color3.fromRGB(40, 40, 50)
+                elseif button == MakeWaypointButton then
+                    inactiveColor = WaypointPosition and BUTTON_ACTIVE_COLOR or DARK_INACTIVE_COLOR
+                elseif button == GotoWaypointButton or button == ClearWaypointsButton then
+                    inactiveColor = WaypointPosition and BLACK_ACTIVE_COLOR or DARK_INACTIVE_COLOR
+                elseif button == CloseButton then
+                    inactiveColor = GUI_BACKGROUND_COLOR
+                end
+
+                tween(button, {BackgroundColor3 = inactiveColor})
+            end)
+        end
+
+        local buttonsToHover: {TextButton} = {
+            InfJumpButton, FreezeButton, LoopSpeedBtn,
+            MinusButton, PlusButton, MakeWaypointButton,
+            GotoWaypointButton, ClearWaypointsButton, MainTabButton,
+            TpTabButton, CloseButton
+        }
+        for _, btn in buttonsToHover do
+            applyHover(btn)
+        end
+        
+        ScreenGui.Enabled = true
+    end
+
+    -- Main execution block: Setup GUI once, then connect to character spawns.
+    setupGUI()
+
+    characterSetupConnection = LocalPlayer.CharacterAdded:Connect(SetupCharacter)
+
+    -- If the character loaded before the script, run setup immediately.
+    if LocalPlayer.Character then
+        SetupCharacter(LocalPlayer.Character)
+    end
+
+    ---------------------------------------------------------------------
+    -- END OF YOUR PASTED SCRIPT
+    ---------------------------------------------------------------------
+
+end
+
+------------------------------------------------------------------------
+-- 🚀 INITIALIZE
+------------------------------------------------------------------------
+LoadKeySystem()
